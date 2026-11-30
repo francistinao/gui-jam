@@ -17,6 +17,6 @@
     "guijam": "workspace:*",
     "svelte": "5.57.3",
     "tailwindcss": "4.3.5",
-    "vite": "8.3.6"
+    "vite": "8.3.8"
   }
 }
