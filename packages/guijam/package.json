@@ -63,10 +63,10 @@
     "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
   },
   "dependencies": {
-    "@clack/prompts": "1.8.1",
+    "@clack/prompts": "1.9.0",
     "magic-string": "1.4.5",
-    "oxc-parser": "0.157.0",
-    "ws": "8.22.2"
+    "oxc-parser": "0.158.0",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@guijam/contracts-ts": "workspace:*",

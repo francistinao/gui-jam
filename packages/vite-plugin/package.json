@@ -42,7 +42,7 @@
     "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "0.5.2",
+    "@astrojs/compiler-rs": "0.5.3",
     "@guijam/contracts-ts": "workspace:*",
     "@guijam/overlay": "workspace:*",
     "@types/node": "22.20.5",
@@ -53,9 +53,9 @@
     "vue": "3.5.45"
   },
   "dependencies": {
-    "lucide": "1.70.0",
+    "lucide": "1.73.0",
     "magic-string": "1.4.5",
-    "oxc-parser": "0.157.0",
-    "ws": "8.22.2"
+    "oxc-parser": "0.158.0",
+    "ws": "8.23.0"
   }
 }

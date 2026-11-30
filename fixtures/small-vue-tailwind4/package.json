@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
-    "@vitejs/plugin-vue": "6.0.10",
+    "@vitejs/plugin-vue": "6.0.11",
     "guijam": "workspace:*",
     "tailwindcss": "4.3.5",
     "vite": "8.3.8"
