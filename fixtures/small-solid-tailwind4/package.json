@@ -7,13 +7,13 @@
     "dev": "vite"
   },
   "dependencies": {
-    "solid-js": "1.9.18"
+    "solid-js": "1.9.19"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "guijam": "workspace:*",
     "tailwindcss": "4.3.5",
     "vite": "8.3.8",
-    "vite-plugin-solid": "2.11.15"
+    "vite-plugin-solid": "2.11.16"
   }
 }
