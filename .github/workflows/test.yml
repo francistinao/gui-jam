@@ -52,6 +52,16 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2.9.3
       - run: cargo test --workspace
+      - name: Cache the speech model
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/guijam
+          key: speech-model-422f1ae452ade6f3
+      - name: Transcribe a spoken prompt with the built-in speech model
+        shell: bash
+        run: |
+          export GUIJAM_SPEECH_MODEL="$(node scripts/speech-model.mjs)"
+          cargo test -p gjd-daemon --lib speech::model_tests -- --ignored --test-threads=1
 
   e2e:
     runs-on: ubuntu-24.04
@@ -68,6 +78,11 @@ jobs:
       - run: cargo build -p gjd-daemon
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Cache the speech model
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/guijam
+          key: speech-model-422f1ae452ade6f3
       - run: pnpm test:e2e
       - if: failure()
         uses: actions/upload-artifact@v7.0.2
@@ -137,6 +152,16 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2.9.3
       - run: cargo test --workspace
+      - name: Cache the speech model
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/guijam
+          key: speech-model-422f1ae452ade6f3
+      - name: Transcribe a spoken prompt with the built-in speech model
+        shell: bash
+        run: |
+          export GUIJAM_SPEECH_MODEL="$(node scripts/speech-model.mjs)"
+          cargo test -p gjd-daemon --lib speech::model_tests -- --ignored --test-threads=1
 
   e2e-windows:
     runs-on: windows-2025
@@ -157,11 +182,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
       - run: pnpm build
+      - name: Cache the speech model
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/guijam
+          key: speech-model-422f1ae452ade6f3
       - name: Core specs on Windows
         run: >-
           pnpm exec playwright test tests/e2e/s1-overlays.spec.ts tests/e2e/finetune.spec.ts
           tests/e2e/daemon-bridge.spec.ts tests/e2e/draw-variant.spec.ts tests/e2e/init.spec.ts
-          tests/e2e/next.spec.ts tests/e2e/vue.spec.ts
+          tests/e2e/next.spec.ts tests/e2e/vue.spec.ts tests/e2e/voice-prompt.spec.ts
       - if: failure()
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -187,6 +217,11 @@ jobs:
       - run: cargo build -p gjd-daemon
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Cache the speech model
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/guijam
+          key: speech-model-422f1ae452ade6f3
       - name: Packed guijam and the win32-x64 gjd install and load outside the workspace
         env:
           GJD_BINARY: target/debug/gjd.exe
