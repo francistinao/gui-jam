@@ -63,6 +63,10 @@ const name = process.platform === 'win32' ? 'gjd.exe' : 'gjd';
 const binary = require.resolve('@guijam/gjd-' + process.platform + '-' + process.arch + '/bin/' + name);
 const version = execFileSync(binary, ['--version'], { encoding: 'utf8' });
 if (!version.startsWith('gjd ')) throw new Error('unexpected gjd --version output: ' + version);
+const env = { ...process.env, XDG_CONFIG_HOME: '$work/no-config' };
+delete env.GUIJAM_SPEECH_MODEL;
+const speech = execFileSync(binary, ['speech', 'status'], { encoding: 'utf8', env });
+if (!speech.includes('ggml-base-q5_1.bin')) throw new Error('gjd did not use its built-in speech model: ' + speech);
 "
 fi
 

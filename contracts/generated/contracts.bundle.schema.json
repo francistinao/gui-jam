@@ -2102,6 +2102,50 @@
           }
         },
         {
+          "title": "SpeechTranscribeMessage",
+          "type": "object",
+          "required": [
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "speech.transcribe"
+            },
+            "id": {
+              "type": "string",
+              "description": "Set on requests; a reply repeats its request's id."
+            },
+            "payload": {
+              "$ref": "#/$defs/SpeechTranscribe"
+            }
+          }
+        },
+        {
+          "title": "SpeechTextMessage",
+          "type": "object",
+          "required": [
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "speech.text"
+            },
+            "id": {
+              "type": "string",
+              "description": "Set on requests; a reply repeats its request's id."
+            },
+            "payload": {
+              "$ref": "#/$defs/SpeechText"
+            }
+          }
+        },
+        {
           "title": "TrackerSearchMessage",
           "type": "object",
           "required": [
@@ -3311,8 +3355,49 @@
         "DAEMON_UNAVAILABLE",
         "TRACKER_NOT_PAIRED",
         "TRACKER_FAILED",
+        "SPEECH_NOT_INSTALLED",
+        "SPEECH_FAILED",
         "INTERNAL"
       ]
+    },
+    "SpeechTranscribe": {
+      "description": "ADR 0041: a spoken prompt for gjd's built-in whisper.cpp.",
+      "type": "object",
+      "required": [
+        "audio",
+        "language",
+        "hint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "audio": {
+          "description": "Base64 WAV: 16 kHz, mono, 16-bit PCM.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000000
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^([a-z]{2,3}|auto)$"
+        },
+        "hint": {
+          "description": "Words Whisper should expect: file, tag, classes, theme names.",
+          "type": "string",
+          "maxLength": 600
+        }
+      }
+    },
+    "SpeechText": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
     },
     "ErrorPayload": {
       "description": "PRD §19.6: what went wrong and what the developer can do next.",

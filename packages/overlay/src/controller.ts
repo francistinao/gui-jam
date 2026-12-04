@@ -24,6 +24,7 @@ import {
 } from './attachments';
 import { DomPreview } from './dom-preview';
 import type { WidgetHost } from './host';
+import { openMicrophone } from './microphone';
 import {
   addStroke,
   appliedMessage,
@@ -84,6 +85,8 @@ import {
   promptFromTicket,
   type TicketLoading,
 } from './tracker';
+import { appendSpoken, speechHint, toBase64, whisperLanguage } from './voice';
+import { createVoice, type VoiceNote, type VoiceState } from './voice-session';
 
 const PREVIEW_DEBOUNCE_MS = 120;
 const HISTORY_PAGE = 50;
@@ -205,6 +208,8 @@ export interface WidgetState {
   pasting: StyleGroup[] | null;
   historyVersion: number;
   openSections: StyleGroup[];
+  voice: VoiceState | null;
+  voiceNote: VoiceNote | null;
 }
 
 export const initialState: WidgetState = {
@@ -232,6 +237,8 @@ export const initialState: WidgetState = {
   pasting: null,
   historyVersion: 0,
   openSections: [],
+  voice: null,
+  voiceNote: null,
 };
 
 export function rectOf(element: Element): Rect {
@@ -1187,6 +1194,51 @@ export function createController(host: WidgetHost, store: Store<WidgetState>) {
     setDraft(draft);
   }
 
+  const voice = createVoice({
+    open: openMicrophone,
+    async transcribe(jobId, wav) {
+      const reply = await host.request({
+        type: 'speech.transcribe',
+        payload: {
+          audio: toBase64(wav),
+          language: whisperLanguage(navigator.language),
+          hint: speechHint(jobById(jobId)?.target.file ?? '', store.get().style),
+        },
+      });
+      if (reply.type === 'speech.text') return reply.payload;
+      const { message, action } = failure(reply);
+      return action ? { message, action } : { message };
+    },
+    write(jobId, text) {
+      const job = jobById(jobId);
+      if (job?.generation.status !== 'idle') return;
+      setGeneration(jobId, {
+        ...job.generation,
+        prompt: appendSpoken(job.generation.prompt, text),
+      });
+    },
+    send(jobId) {
+      const job = focused();
+      if (job?.id !== jobId || job.generation.status !== 'idle') return;
+      if (job.generation.prompt.trim() !== '') void controllerApi.generate();
+    },
+    show: (state, note) => store.set({ voice: state, voiceNote: note }),
+  });
+
+  let voiceFocus = store.get().focus;
+  store.subscribe(() => {
+    const { voice: listening, voiceNote, focus } = store.get();
+    if (
+      listening &&
+      (listening.jobId !== focus || jobById(listening.jobId)?.generation.status !== 'idle')
+    ) {
+      voice.cancel();
+    }
+    if (focus === voiceFocus) return;
+    voiceFocus = focus;
+    if (voiceNote) store.set({ voiceNote: null });
+  });
+
   const controllerApi = {
     select: (element: Element, additive = false) =>
       store.get().pasting ? paste(element) : additive ? extend(element) : openFinetune(element),
@@ -1406,8 +1458,23 @@ export function createController(host: WidgetHost, store: Store<WidgetState>) {
 
     setPrompt(prompt: string): void {
       const job = focused();
-      if (job) setGeneration(job.id, { ...job.generation, prompt });
+      if (!job) return;
+      voice.cancel();
+      if (store.get().voiceNote) store.set({ voiceNote: null });
+      setGeneration(job.id, { ...job.generation, prompt });
     },
+
+    toggleVoice(): void {
+      const job = focused();
+      const { voice: listening, ticketLoading } = store.get();
+      if (!job) return;
+      if (!listening && (job.generation.status !== 'idle' || ticketLoading)) return;
+      voice.toggle(job.id);
+    },
+
+    finishVoice: () => voice.finish(),
+
+    cancelVoice: () => voice.cancel(),
 
     generate: async () => {
       const job = focused();

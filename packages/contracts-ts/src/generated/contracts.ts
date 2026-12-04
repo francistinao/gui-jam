@@ -93,6 +93,8 @@ export type GuijamMessage =
     }
   | TrackerStatusMessage
   | TrackerStatusOkMessage
+  | SpeechTranscribeMessage
+  | SpeechTextMessage
   | TrackerSearchMessage
   | TrackerTicketsMessage
   | TrackerTicketMessage
@@ -125,6 +127,8 @@ export type ErrorCode =
   | 'DAEMON_UNAVAILABLE'
   | 'TRACKER_NOT_PAIRED'
   | 'TRACKER_FAILED'
+  | 'SPEECH_NOT_INSTALLED'
+  | 'SPEECH_FAILED'
   | 'INTERNAL';
 export type BridgeErrorCode =
   | 'UNAUTHORIZED'
@@ -872,6 +876,24 @@ export interface TrackerSite {
 export interface TrackerProject {
   key: string;
   name: string;
+}
+export interface SpeechTranscribeMessage {
+  type: 'speech.transcribe';
+  id?: string;
+  payload: SpeechTranscribe;
+}
+export interface SpeechTranscribe {
+  audio: string;
+  language: string;
+  hint: string;
+}
+export interface SpeechTextMessage {
+  type: 'speech.text';
+  id?: string;
+  payload: SpeechText;
+}
+export interface SpeechText {
+  text: string;
 }
 export interface TrackerSearchMessage {
   type: 'tracker.search';

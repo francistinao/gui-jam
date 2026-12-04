@@ -124,7 +124,11 @@ export function mount(host: WidgetHost): Widget {
   }
 
   function leaveOnEscape(): boolean {
-    const { selection, tool, pasting } = store.get();
+    const { selection, tool, pasting, voice } = store.get();
+    if (voice) {
+      controller.cancelVoice();
+      return true;
+    }
     if (pasting) {
       controller.stopPasting();
       return true;
@@ -180,6 +184,10 @@ export function mount(host: WidgetHost): Widget {
       .some((node) => node instanceof HTMLElement && node.hasAttribute('data-color-picker'));
     if (!inPicker) leaveOnEscape();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) controller.cancelVoice();
+  });
+  window.addEventListener('pagehide', controller.cancelVoice);
   window.addEventListener('scroll', controller.reanchor, { capture: true, passive: true });
   window.addEventListener('resize', controller.reanchor, { passive: true });
 

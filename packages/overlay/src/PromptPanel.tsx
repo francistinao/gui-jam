@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Link2,
   LoaderCircle,
+  Mic,
   Pencil,
   Redo2,
   Undo2,
@@ -33,6 +34,7 @@ import { Popover, PopoverHeader, SKETCH_LABEL } from './Popover';
 import { type Store, useStore } from './store';
 import { TicketField } from './TicketField';
 import { VariantsPanel } from './VariantsPanel';
+import type { VoiceState } from './voice-session';
 
 interface PanelProps {
   store: Store<WidgetState>;
@@ -109,6 +111,21 @@ function Progress({
 }
 
 const ARRIVING = ['first', 'second', 'third', 'fourth'] as const;
+
+const VOICE_STATUS: Record<VoiceState['phase'], string> = {
+  starting: 'Waiting for the microphone',
+  listening: 'Listening',
+  countdown: 'Sending in 1s',
+  transcribing: 'Transcribing',
+};
+
+const VOICE_LABEL: Record<VoiceState['phase'] | 'idle', string> = {
+  idle: 'Speak your prompt',
+  starting: 'Cancel voice input',
+  listening: 'Stop and send',
+  countdown: 'Stop and send',
+  transcribing: 'Transcribing',
+};
 
 function ImagesArriving({ count }: { count: number }) {
   return (
@@ -245,6 +262,8 @@ export function PromptPanel({ store, controller }: PanelProps) {
   const filling = useStore(store, (state) =>
     state.ticketLoading?.fills ? state.ticketLoading : null,
   );
+  const voice = useStore(store, (state) => state.voice);
+  const voiceNote = useStore(store, (state) => state.voiceNote);
   const now = useNow(job?.generation.status === 'running');
   const picker = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -263,6 +282,9 @@ export function PromptPanel({ store, controller }: PanelProps) {
     status === 'ready' && generation.answer !== null && generation.variants.length === 0;
   const arriving = status === 'running' && generation.variants.length > 0;
   const sketchToggleLabel = job.sketchHidden ? 'Show sketch' : 'Hide sketch';
+  const spoken = voice?.jobId === job.id ? voice : null;
+  const recording = spoken?.phase === 'listening' || spoken?.phase === 'countdown';
+  const transcribing = spoken?.phase === 'transcribing';
   const badge = answered
     ? 'Answer'
     : status === 'ready'
@@ -345,7 +367,8 @@ export function PromptPanel({ store, controller }: PanelProps) {
           )}
           onSubmit={(event) => {
             event.preventDefault();
-            void controller.generate();
+            if (recording) controller.finishVoice();
+            else void controller.generate();
           }}
           onDragOver={(event) => {
             if (status === 'running' || !event.dataTransfer.types.includes('Files')) return;
@@ -402,11 +425,15 @@ export function PromptPanel({ store, controller }: PanelProps) {
               aria-label="Describe the change"
               aria-busy={filling !== null}
               placeholder={
-                sketched ? 'Describe what you sketched' : 'Make it pill-shaped and darker'
+                recording
+                  ? 'Listening'
+                  : sketched
+                    ? 'Describe what you sketched'
+                    : 'Make it pill-shaped and darker'
               }
               rows={3}
               value={prompt}
-              disabled={status === 'running' || filling !== null}
+              disabled={status === 'running' || filling !== null || transcribing}
               className={cn(INPUT_BASE_CLASS, 'h-auto resize-none py-1.5')}
               onChange={(event) => controller.setPrompt(event.target.value)}
               onPaste={(event) => {
@@ -432,6 +459,26 @@ export function PromptPanel({ store, controller }: PanelProps) {
               </div>
             ) : null}
           </div>
+          {spoken ? (
+            <p
+              role="status"
+              data-voice={spoken.phase}
+              className={cn(
+                'typography-body-small m-0 text-grey-500',
+                spoken.phase === 'countdown' && 'animate-pulse text-red-700',
+              )}
+            >
+              {VOICE_STATUS[spoken.phase]}
+            </p>
+          ) : null}
+          {voiceNote ? (
+            <p role="alert" className="typography-body-small m-0 text-red-700">
+              {voiceNote.message}
+              {voiceNote.action ? (
+                <span className="block text-grey-600">{voiceNote.action}</span>
+              ) : null}
+            </p>
+          ) : null}
           <LinkChips prompt={prompt} />
           <Thumbnails
             attachments={job.attachments}
@@ -560,8 +607,41 @@ export function PromptPanel({ store, controller }: PanelProps) {
                   >
                     <ImagePlus aria-hidden="true" />
                   </Button>
+                  <Button
+                    key="voice"
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={VOICE_LABEL[spoken?.phase ?? 'idle']}
+                    title={
+                      spoken
+                        ? VOICE_LABEL[spoken.phase]
+                        : 'Speak your prompt. It sends when you stop talking.'
+                    }
+                    aria-pressed={spoken !== null}
+                    disabled={
+                      filling !== null || transcribing || (voice !== null && spoken === null)
+                    }
+                    className={cn(spoken && 'text-red-700')}
+                    style={
+                      spoken
+                        ? { boxShadow: `0 0 0 ${spoken.level}px rgb(220 38 38 / 0.3)` }
+                        : undefined
+                    }
+                    onClick={controller.toggleVoice}
+                  >
+                    {transcribing ? (
+                      <LoaderCircle aria-hidden="true" className="animate-spin" />
+                    ) : (
+                      <Mic aria-hidden="true" />
+                    )}
+                  </Button>
                 </span>
-                <Button key="generate" type="submit" disabled={prompt.trim() === ''}>
+                <Button
+                  key="generate"
+                  type="submit"
+                  disabled={(prompt.trim() === '' && !recording) || transcribing}
+                >
                   {error ? 'Retry' : 'Generate'}
                 </Button>
               </>

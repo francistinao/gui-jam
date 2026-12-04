@@ -41,6 +41,8 @@ axum = { version = "=0.8.9", features = ["ws"] }
 getrandom = "=0.4.3"
 similar = "=3.2.1"
 ureq = "=3.5.2"
+ring = "=0.17.14"
+whisper-rs = "=0.16.0"
 futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "=0.29.0", default-features = false, features = ["connect"] }
 url = "=2.5.8"

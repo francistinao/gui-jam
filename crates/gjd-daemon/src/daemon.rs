@@ -16,9 +16,9 @@ use gjd_core::contracts::{
     ErrorCode, ErrorPayload, FinetunePreview, FinetunePreviewed, FinetunePropsSource, GenerateDone,
     GenerateDoneDroppedItem, GenerateDoneNotesItem, GenerateRequest, GuijamMessage, HelloOk,
     JournalEntries, JournalList, JsxValue, OverlayClear, OverlaySet, Package, RedoDone, Route,
-    RouteTier, RunRef, SrcLoc, TextPlace, UndoDone, UpdateResult, UpdateResultStatus,
-    UpdateResultUpdateId, Variant, VariantAssetsItemFormat, VariantPreview, VariantSelect,
-    VariantSelected, VariantSet,
+    RouteTier, RunRef, SpeechText, SpeechTranscribe, SrcLoc, TextPlace, UndoDone, UpdateResult,
+    UpdateResultStatus, UpdateResultUpdateId, Variant, VariantAssetsItemFormat, VariantPreview,
+    VariantSelect, VariantSelected, VariantSet,
 };
 use gjd_core::journal::{CommitError, EntryMeta, FileChange, Journal};
 use gjd_core::jsx::{self, Component, JsxError, check_syntax, imports};
@@ -54,6 +54,7 @@ use crate::related::{self, RelatedFile, RenderSite};
 use crate::route::{self, Tier};
 use crate::run_dir::RunDir;
 use crate::screenshot::{self, Browser};
+use crate::speech::{self, SpeechError};
 use crate::timings;
 use crate::tracker::{self, Snapshot, SnapshotFile, Tracker, TrackerError};
 
@@ -249,6 +250,16 @@ impl From<TrackerError> for Failure {
             Some(action) => failure.with_action(action),
             None => failure,
         }
+    }
+}
+
+impl From<SpeechError> for Failure {
+    fn from(error: SpeechError) -> Self {
+        let code = match error {
+            SpeechError::NoModel => ErrorCode::SpeechNotInstalled,
+            SpeechError::Timeout(_) | SpeechError::Failed(_) => ErrorCode::SpeechFailed,
+        };
+        Self::new(code, error.to_string()).with_action(error.action())
     }
 }
 
@@ -1514,6 +1525,7 @@ impl Daemon {
                     }),
             ),
             GuijamMessage::GenerateCancel { id, payload } => self.cancel_run(id, payload),
+            GuijamMessage::SpeechTranscribe { id, payload } => spoken(id, &payload).await,
             message @ (GuijamMessage::TrackerStatus { .. }
             | GuijamMessage::TrackerSearch { .. }
             | GuijamMessage::TrackerTicket { .. }
@@ -1551,6 +1563,7 @@ impl Daemon {
             | GuijamMessage::TrackerStarted { id, .. }
             | GuijamMessage::TrackerPosted { id, .. }
             | GuijamMessage::TrackerReported { id, .. }
+            | GuijamMessage::SpeechText { id, .. }
             | GuijamMessage::Error { id, .. } => Failure::new(
                 ErrorCode::InvalidRequest,
                 "the daemon does not accept this message",
@@ -3905,6 +3918,19 @@ fn overlay_message(
     }
 }
 
+async fn spoken(id: Option<String>, request: &SpeechTranscribe) -> GuijamMessage {
+    reply(
+        id,
+        speech::transcribe_request(request)
+            .await
+            .map(|text| GuijamMessage::SpeechText {
+                id: None,
+                payload: SpeechText { text },
+            })
+            .map_err(Failure::from),
+    )
+}
+
 fn reply(id: Option<String>, result: Result<GuijamMessage, Failure>) -> GuijamMessage {
     match result {
         Ok(message) => with_id(message, id),
@@ -3971,6 +3997,8 @@ fn with_id(mut message: GuijamMessage, reply_to: Option<String>) -> GuijamMessag
         | GuijamMessage::TrackerPosted { id, .. }
         | GuijamMessage::TrackerReport { id, .. }
         | GuijamMessage::TrackerReported { id, .. }
+        | GuijamMessage::SpeechTranscribe { id, .. }
+        | GuijamMessage::SpeechText { id, .. }
         | GuijamMessage::Error { id, .. } => *id = reply_to,
     }
     message

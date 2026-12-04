@@ -19,18 +19,21 @@ const WIDGET_REQUEST_TYPES = [
   'tracker.start',
   'tracker.post',
   'tracker.report',
+  'speech.transcribe',
 ] as const satisfies readonly GuijamMessage['type'][];
 
 const GENERATION_REPLY_MS = 360_000;
 const INSTALL_REPLY_MS = 270_000;
 const TRACKER_REPLY_MS = 60_000;
 const TRACKER_POST_REPLY_MS = 90_000;
+const SPEECH_REPLY_MS = 60_000;
 
 export function replyWindowMs(type: GuijamMessage['type']): number | undefined {
   if (type === 'generate.request') return GENERATION_REPLY_MS;
   if (type === 'dependencies.install') return INSTALL_REPLY_MS;
   if (type === 'tracker.post' || type === 'tracker.report') return TRACKER_POST_REPLY_MS;
   if (type.startsWith('tracker.')) return TRACKER_REPLY_MS;
+  if (type === 'speech.transcribe') return SPEECH_REPLY_MS;
   return undefined;
 }
 

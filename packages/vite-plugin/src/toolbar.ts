@@ -16,6 +16,7 @@ const TRACKER_TIMEOUT_MS = 65_000;
 const TRACKER_POST_TIMEOUT_MS = 95_000;
 const GENERATION_TIMEOUT_MS = 365_000;
 const INSTALL_TIMEOUT_MS = 275_000;
+const SPEECH_TIMEOUT_MS = 65_000;
 
 export interface ToolSpec {
   tool: Tool;
@@ -103,6 +104,7 @@ function timeoutFor(type: string): number {
   if (type === 'dependencies.install') return INSTALL_TIMEOUT_MS;
   if (type === 'tracker.post' || type === 'tracker.report') return TRACKER_POST_TIMEOUT_MS;
   if (type.startsWith('tracker.')) return TRACKER_TIMEOUT_MS;
+  if (type === 'speech.transcribe') return SPEECH_TIMEOUT_MS;
   return REQUEST_TIMEOUT_MS;
 }
 

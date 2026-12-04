@@ -37,6 +37,16 @@ enum Command {
     Jira(JiraCommand),
     #[command(subcommand, about = "Let GUIJam read Figma frames you link in prompts")]
     Figma(FigmaCommand),
+    #[command(subcommand, about = "Check or upgrade speech to text")]
+    Speech(SpeechCommand),
+}
+
+#[derive(Subcommand)]
+enum SpeechCommand {
+    #[command(about = "Download the larger, more accurate speech model (547 MB, once)")]
+    Setup,
+    #[command(about = "Check that speech to text works and show which model it uses")]
+    Status,
 }
 
 #[derive(Subcommand)]
@@ -175,6 +185,59 @@ async fn jira(command: JiraCommand) -> ExitCode {
         Err(text) => {
             eprintln!("{text}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+fn speech(command: &SpeechCommand) -> Result<String, String> {
+    use gjd_daemon::speech::{
+        self, MIN_SAMPLES, SpeechError, TRANSCRIBE_TIMEOUT, TURBO_MODEL, TURBO_SHA256, TURBO_URL,
+    };
+    match command {
+        SpeechCommand::Setup => {
+            let model = speech::models_dir()
+                .ok_or("GUIJam has no config folder to keep the model in.")?
+                .join(TURBO_MODEL);
+            let mut shown = None;
+            let downloaded =
+                speech::ensure_model(TURBO_URL, &model, TURBO_SHA256, &mut |done, total| {
+                    let percent = total
+                        .filter(|total| *total > 0)
+                        .map(|total| done * 100 / total);
+                    if percent != shown {
+                        shown = percent;
+                        eprint!(
+                            "\rDownloading the larger speech model: {}%",
+                            percent.unwrap_or_default()
+                        );
+                    }
+                })
+                .map_err(|error| format!("\n{error}"))?;
+            Ok(if downloaded {
+                format!(
+                    "\nGUIJam now uses the larger speech model in {}.",
+                    model.display()
+                )
+            } else {
+                format!("The larger speech model is already in {}.", model.display())
+            })
+        }
+        SpeechCommand::Status => {
+            let missing = SpeechError::NoModel;
+            let model =
+                speech::model_path().ok_or_else(|| format!("{missing} {}", missing.action()))?;
+            speech::transcribe(
+                &model,
+                &vec![0.0; MIN_SAMPLES],
+                "en",
+                "",
+                TRANSCRIBE_TIMEOUT,
+            )
+            .map_err(|error| format!("{error} {}", error.action()))?;
+            Ok(format!(
+                "Speech to text is ready. Model: {}",
+                model.display()
+            ))
         }
     }
 }
@@ -567,6 +630,21 @@ async fn main() -> ExitCode {
         Command::Jira(command) => jira(command).await,
         Command::Figma(command) => {
             match tokio::task::spawn_blocking(move || figma(&command))
+                .await
+                .unwrap_or_else(|error| Err(error.to_string()))
+            {
+                Ok(text) => {
+                    println!("{text}");
+                    ExitCode::SUCCESS
+                }
+                Err(text) => {
+                    eprintln!("{text}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        Command::Speech(command) => {
+            match tokio::task::spawn_blocking(move || speech(&command))
                 .await
                 .unwrap_or_else(|error| Err(error.to_string()))
             {

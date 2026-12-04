@@ -28,6 +28,8 @@ Commands
   figma login          Save a Figma personal access token so links to frames are read
   figma status         Show whether a Figma token is saved and accepted
   figma logout         Forget the saved Figma token
+  speech status        Check that voice prompts work
+  speech setup         Download a larger, more accurate speech model (547 MB, once)
 
 Options
   -y, --yes            Use the defaults instead of asking
@@ -95,13 +97,13 @@ export async function main(argv: string[]): Promise<number> {
     }
     return runCommand(gjd, ['figma', ...(rest.length === 0 ? ['status'] : rest)], process.cwd());
   }
-  if (first === 'jira') {
+  if (first === 'jira' || first === 'speech') {
     const gjd = findDaemonBinary();
     if (gjd === undefined) {
       process.stderr.write(`${missingGjd()}\n`);
       return 1;
     }
-    return runCommand(gjd, ['jira', ...(rest.length === 0 ? ['status'] : rest)], process.cwd());
+    return runCommand(gjd, [first, ...(rest.length === 0 ? ['status'] : rest)], process.cwd());
   }
 
   let parsed: ReturnType<typeof parse>;

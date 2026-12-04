@@ -20,6 +20,7 @@ pub mod related;
 pub mod route;
 pub mod run_dir;
 pub mod screenshot;
+pub mod speech;
 pub mod timings;
 pub mod tracker;
 

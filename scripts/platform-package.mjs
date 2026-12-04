@@ -1,6 +1,7 @@
 import { chmod, copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SPEECH_MODEL, speechModel } from './speech-model.mjs';
 
 const PLATFORMS = {
   'darwin-arm64': { os: 'darwin', cpu: 'arm64', label: 'macOS on Apple silicon' },
@@ -41,10 +42,11 @@ const shipped = join(dir, 'bin', target.os === 'win32' ? 'gjd.exe' : 'gjd');
 await mkdir(join(dir, 'bin'), { recursive: true });
 await copyFile(binary, shipped);
 await chmod(shipped, 0o755);
+await copyFile(await speechModel(), join(dir, 'bin', SPEECH_MODEL.name));
 await copyFile(join(repo, 'LICENSE'), join(dir, 'LICENSE'));
 await writeFile(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 await writeFile(
   join(dir, 'README.md'),
-  `# ${name}\n\nThe prebuilt \`gjd\` daemon for [GUIJam](https://www.npmjs.com/package/guijam) on ${target.label}. It is installed with \`guijam\`; you do not need to install it yourself.\n`,
+  `# ${name}\n\nThe prebuilt \`gjd\` daemon for [GUIJam](https://www.npmjs.com/package/guijam) on ${target.label}. It is installed with \`guijam\`; you do not need to install it yourself.\n\nIt includes OpenAI's Whisper base model (MIT), converted by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT), which gjd uses for voice prompts.\n`,
 );
 console.log(dir);

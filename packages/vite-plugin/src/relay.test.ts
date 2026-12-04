@@ -33,6 +33,15 @@ describe('checkWidgetRequest', () => {
     expect(checkWidgetRequest(request)).toEqual({ ok: true, message: request });
   });
 
+  it('admits a spoken prompt', () => {
+    const request = {
+      type: 'speech.transcribe',
+      id: 'w1',
+      payload: { audio: 'UklGRg==', language: 'en', hint: '' },
+    };
+    expect(checkWidgetRequest(request)).toEqual({ ok: true, message: request });
+  });
+
   it.each([
     [
       'a daemon-only message',
@@ -75,6 +84,10 @@ describe('replyWindowMs', () => {
     expect(replyWindowMs('tracker.post')).toBe(90_000);
     expect(replyWindowMs('tracker.report')).toBe(90_000);
     expect(replyWindowMs('tracker.ticket')).toBe(60_000);
+  });
+
+  it('waits past the whisper.cpp time limit for a spoken prompt', () => {
+    expect(replyWindowMs('speech.transcribe')).toBe(60_000);
   });
 });
 

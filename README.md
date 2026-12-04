@@ -106,6 +106,7 @@ The AI tool you pick is saved for your user in `~/.config/guijam/config.toml`, a
 | `XDG_CONFIG_HOME` | Moves the saved AI tool choice to `$XDG_CONFIG_HOME/guijam/config.toml`. Without it, the choice is saved in `~/.config/guijam/` on macOS and Linux and in `%APPDATA%\guijam\` on Windows. |
 | `GUIJAM_FIGMA_TOKEN` | A Figma personal access token to use instead of the saved one |
 | `GUIJAM_FIGMA_API` | Base URL of the Figma REST API, for tests. Defaults to `https://api.figma.com`. |
+| `GUIJAM_SPEECH_MODEL` | Path to a whisper.cpp model file for voice prompts, used instead of the built-in one |
 | `GUIJAM_NO_UPDATE_CHECK` | Set to `1` to stop the daily check for a newer guijam. The check is also off in CI. |
 
 GUIJam keeps its run state, logs and undo journal in `.guijam/` in your project. `init` adds that folder to `.gitignore`.
@@ -147,6 +148,7 @@ With Laravel's `@vite` directive, Inertia, or any server that renders the HTML i
 - **Source-mapped elements.** Every element knows the file, line and column that rendered it, in JSX, Vue, Svelte and Astro templates, including polymorphic components such as `asChild` buttons and Vue component usages.
 - **Live previews, never written early.** Previews are served from memory through Vite's module graph or, in Next.js, through files GUIJam keeps in `.guijam/`. Switching between variants never changes your source files.
 - **Fine-tune like a design tool.** The panel reads the element's real classes and styles: padding and gap, fill, radius, stroke, typography, drop and inner shadows, and opacity. It prefers your theme tokens (`text-lg`, `shadow-sm`, `p-4`), writes the shortest form (`px-6 pt-4 pb-3`), and changes one line, with no AI.
+- **Speak your prompt.** Click the mic in the Ask AI panel and say what to change. When you stop talking, GUIJam counts down for a second, then sends it. Speech is turned into text on your machine by the whisper.cpp built into `gjd`, with no extra install. `npx guijam speech setup` downloads a larger model (547 MB) that is more accurate, best on Apple silicon.
 - **Three variants per request, as they arrive.** GUIJam asks your CLI for three takes at once, one per run, and shows each the moment it is ready. The first one previews right away; you can switch, Use or Discard before the others land. The wait it quotes comes from your own recent runs with the same tool and model.
 - **Exact edits without AI.** Prompts like "make it blue and pill-shaped", "bold" or "padding 16px" become a precise edit instantly, with no model call. Ask for AI variations when you want them.
 - **Answers, not just edits.** Ask about an element and get an answer that points at the files involved.
@@ -194,7 +196,7 @@ Privacy: with Jira paired, GUIJam sends the screenshots and diffs of changes you
 
 ## Development
 
-Requirements: Node 22.18 or later, pnpm 10, and Rust (the pinned toolchain in `rust-toolchain.toml` is installed by rustup).
+Requirements: Node 22.18 or later, pnpm 10, Rust (the pinned toolchain in `rust-toolchain.toml` is installed by rustup), and CMake with a C++ compiler, which build the whisper.cpp inside `gjd`. A `gjd` built from source has no speech model next to it: set `GUIJAM_SPEECH_MODEL=$(node scripts/speech-model.mjs)` to try voice prompts.
 
 ```bash
 git clone https://github.com/francistinao/gui-jam.git
