@@ -26,3 +26,5 @@ next-env.d.ts
 
 scripts/release.sh
 scripts/release-local.sh
+
+graphify-out/
