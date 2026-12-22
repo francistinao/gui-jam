@@ -40,7 +40,7 @@ base64 = "=0.23.1"
 axum = { version = "=0.8.9", features = ["ws"] }
 getrandom = "=0.4.4"
 similar = "=3.2.1"
-ureq = "=3.5.2"
+ureq = "=3.6.0"
 ring = "=0.17.14"
 whisper-rs = "=0.16.0"
 futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
