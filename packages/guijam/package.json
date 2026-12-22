@@ -72,9 +72,9 @@
     "@guijam/contracts-ts": "workspace:*",
     "@guijam/vite-plugin": "workspace:*",
     "@types/node": "22.20.7",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.9",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   },
   "peerDependenciesMeta": {
     "vite": {
