@@ -9,6 +9,7 @@ import {
   type Expression,
   type Function as FunctionNode,
   type ObjectExpression,
+  type ObjectMethodProperty,
   type ObjectProperty,
   type Program,
   parseSync,
@@ -226,7 +227,7 @@ function exportedConfig(program: Program): Found<ObjectExpression> {
   return configObject(declaration, program.body, bodies, 0);
 }
 
-function isKey(property: ObjectProperty, name: string): boolean {
+function isKey(property: ObjectProperty | ObjectMethodProperty, name: string): boolean {
   if (property.computed) return false;
   const { key } = property;
   return (
@@ -258,7 +259,8 @@ function addToList(
   key: Hook['key'],
 ): string | undefined {
   const property = config.properties.find(
-    (entry): entry is ObjectProperty => entry.type === 'Property' && isKey(entry, key),
+    (entry): entry is ObjectProperty | ObjectMethodProperty =>
+      entry.type === 'Property' && isKey(entry, key),
   );
   if (property === undefined) {
     const [first] = config.properties;
@@ -473,7 +475,8 @@ async function wireAstro(project: Project): Promise<WireResult> {
 
 function modulesOf(config: ObjectExpression): Found<ArrayExpression> | undefined {
   const property = config.properties.find(
-    (entry): entry is ObjectProperty => entry.type === 'Property' && isKey(entry, 'modules'),
+    (entry): entry is ObjectProperty | ObjectMethodProperty =>
+      entry.type === 'Property' && isKey(entry, 'modules'),
   );
   if (property === undefined) return undefined;
   const value = unwrap(property.value);

@@ -105,9 +105,11 @@ describe('addGuijamPlugin', () => {
     const branching =
       'export default defineConfig(({ mode }) => {\n  if (mode) return { plugins: [] };\n  return { plugins: [] };\n});\n';
     const computed = 'export default defineConfig({ plugins: getPlugins() });\n';
+    const method = 'export default defineConfig({ plugins() { return []; } });\n';
 
     expect(addGuijamPlugin(branching)).toMatchObject({ kind: 'manual' });
     expect(addGuijamPlugin(computed)).toMatchObject({ kind: 'manual' });
+    expect(addGuijamPlugin(method)).toMatchObject({ kind: 'manual' });
   });
 
   it('falls back to manual steps when the file does not parse', () => {

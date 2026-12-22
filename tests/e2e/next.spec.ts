@@ -161,7 +161,7 @@ for (const bundler of BUNDLERS) {
       await expect(button).toHaveCSS('background-color', BLUE_RGB, { timeout: 20_000 });
       expect(await readFile(ORDER_BUTTON, 'utf8')).toBe(before);
       await panel.getByRole('button', { name: 'Apply' }).click();
-      const toast = page.getByRole('status');
+      const toast = page.locator('#guijam-root').getByRole('status');
       await expect(toast).toContainText('Applied to OrderButton.tsx.');
       expect(await readFile(ORDER_BUTTON, 'utf8')).toBe(
         before.replace('rounded-lg bg-brand px-6', 'rounded-lg bg-[#1D4ED8] px-6'),
@@ -188,7 +188,9 @@ for (const bundler of BUNDLERS) {
       await expect(gift).toHaveCSS('background-color', BLUE_RGB, { timeout: 20_000 });
       await panel.getByRole('button', { name: 'Apply' }).click();
 
-      await expect(page.getByRole('status')).toContainText('Applied to page.tsx.');
+      await expect(page.locator('#guijam-root').getByRole('status')).toContainText(
+        'Applied to page.tsx.',
+      );
       expect(await readFile(PAGE, 'utf8')).toBe(
         before.replace("backgroundColor: '#fde68a'", "backgroundColor: '#1D4ED8'"),
       );
@@ -216,7 +218,9 @@ for (const bundler of BUNDLERS) {
 
       await variants.getByRole('button', { name: 'Use V1' }).click();
 
-      await expect(page.getByRole('status')).toContainText('Applied to OrderButton.tsx.');
+      await expect(page.locator('#guijam-root').getByRole('status')).toContainText(
+        'Applied to OrderButton.tsx.',
+      );
       expect(await readFile(ORDER_BUTTON, 'utf8')).toBe(before.replace('bg-brand', 'bg-[#2563EB]'));
     });
 
