@@ -131,7 +131,7 @@ impl ProcessTree {
         use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
         let child = CommandWrap::from(command)
-            .wrap(CreationFlags(CREATE_NO_WINDOW))
+            .wrap(CreationFlags(CREATE_NO_WINDOW.0))
             .wrap(JobObject)
             .wrap(KillOnDrop)
             .spawn()?;

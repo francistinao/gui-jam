@@ -73,7 +73,7 @@ pub fn prepare(
     dir: &str,
     existing: &[String],
 ) -> Result<AssetFile, String> {
-    let tree = usvg::Tree::from_str(svg, &usvg::Options::default())
+    let tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &usvg::Resolvers::default())
         .map_err(|error| format!("Its {name} image is not valid SVG: {error}."))?;
     let path = format!("{dir}/{name}.{}", format.extension());
     if existing.contains(&path) {

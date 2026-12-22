@@ -128,7 +128,7 @@ pub fn key_of(code: &str) -> Option<Key> {
 fn key_name(key: &PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
-        PropertyKey::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),
+        PropertyKey::StaticStringLiteral(literal) => literal.value.as_str().map(str::to_owned),
         _ => None,
     }
 }
@@ -256,7 +256,7 @@ impl<'a> Visit<'a> for PlaceFinder<'_> {
     }
 
     fn visit_object_property(&mut self, it: &ObjectProperty<'a>) {
-        if !it.computed
+        if !it.key.is_computed()
             && let Some(name) = key_name(&it.key)
             && self.names_key(&name)
             && let Some((start, value)) = string_value(&it.value)
@@ -903,6 +903,22 @@ mod tests {
                 None
             ),
             Vec::new()
+        );
+    }
+
+    #[test]
+    fn quoted_keys_are_data_properties_and_computed_keys_are_not() {
+        let source = "const TABS = [{ \"title\": 'Overview' }, { ['title']: 'Overview' }];\n";
+        let places = js_places(
+            "src/Dash.tsx",
+            source,
+            &Key::Prop("title".to_owned()),
+            "Overview",
+            None,
+        );
+        assert_eq!(
+            found(&places, source),
+            vec![("TABS".to_owned(), "'Overview'".to_owned())]
         );
     }
 

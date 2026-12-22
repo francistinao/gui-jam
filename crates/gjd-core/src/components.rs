@@ -189,7 +189,7 @@ fn type_text(source: &str, span: Span) -> String {
 fn key_name(key: &PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
-        PropertyKey::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),
+        PropertyKey::StaticStringLiteral(literal) => literal.value.as_str().map(str::to_owned),
         _ => None,
     }
 }
@@ -514,13 +514,15 @@ impl<'b, 'a> Reader<'_, '_, 'b, 'a> {
         members
             .iter()
             .filter_map(|member| match member {
-                TSSignature::TSPropertySignature(property) if !property.computed => Some(Prop {
-                    name: key_name(&property.key)?,
-                    optional: property.optional,
-                    ty: property.type_annotation.as_ref().map(|annotation| {
-                        type_text(self.source, annotation.type_annotation.span())
-                    }),
-                }),
+                TSSignature::TSPropertySignature(property) if !property.key.is_computed() => {
+                    Some(Prop {
+                        name: key_name(&property.key)?,
+                        optional: property.optional,
+                        ty: property.type_annotation.as_ref().map(|annotation| {
+                            type_text(self.source, annotation.type_annotation.span())
+                        }),
+                    })
+                }
                 TSSignature::TSMethodSignature(method) => Some(Prop {
                     name: key_name(&method.key)?,
                     optional: method.optional,
@@ -539,7 +541,7 @@ fn pattern_props(pattern: &BindingPattern<'_>) -> Vec<Prop> {
     object
         .properties
         .iter()
-        .filter(|property| !property.computed)
+        .filter(|property| !property.key.is_computed())
         .filter_map(|property| {
             Some(Prop {
                 name: key_name(&property.key)?,
@@ -647,7 +649,7 @@ fn imported_of(name: &ImportImportName<'_>) -> Imported {
     match name {
         ImportImportName::Name(name) => Imported::Named(name.name.to_string()),
         ImportImportName::Default(_) => Imported::Default,
-        ImportImportName::NamespaceObject => Imported::Namespace,
+        ImportImportName::NamespaceObject | ImportImportName::Source(_) => Imported::Namespace,
     }
 }
 
@@ -702,7 +704,10 @@ fn reexports(record: &ModuleRecord<'_>) -> Vec<Reexport> {
         let imported = match &entry.import_name {
             ExportImportName::Name(name) if name.name == "default" => Imported::Default,
             ExportImportName::Name(name) => Imported::Named(name.name.to_string()),
-            ExportImportName::All | ExportImportName::AllButDefault | ExportImportName::Null => {
+            ExportImportName::All
+            | ExportImportName::AllButDefault
+            | ExportImportName::Null
+            | ExportImportName::Source(_) => {
                 continue;
             }
         };
@@ -909,11 +914,13 @@ fn object_keys(object: &ObjectExpression<'_>) -> Vec<Prop> {
         .properties
         .iter()
         .filter_map(|property| match property {
-            ObjectPropertyKind::ObjectProperty(property) if !property.computed => Some(Prop {
-                name: key_name(&property.key)?,
-                optional: !is_required(&property.value),
-                ty: None,
-            }),
+            ObjectPropertyKind::ObjectProperty(property) if !property.key.is_computed() => {
+                Some(Prop {
+                    name: key_name(&property.key)?,
+                    optional: !is_required(&property.value),
+                    ty: None,
+                })
+            }
             _ => None,
         })
         .collect()
@@ -947,7 +954,7 @@ fn is_required(value: &Expression<'_>) -> bool {
             key_name(&property.key).as_deref() == Some("required")
                 && matches!(&property.value, Expression::BooleanLiteral(literal) if literal.value)
         }
-        ObjectPropertyKind::SpreadProperty(_) => false,
+        ObjectPropertyKind::MethodProperty(_) | ObjectPropertyKind::SpreadProperty(_) => false,
     })
 }
 
@@ -1125,6 +1132,21 @@ mod tests {
         assert_eq!(found[0].line, 9);
         assert_eq!(found[1].props, vec![prop("title", false, Some("string"))]);
         assert_eq!(found[1].export, Export::Named("Card".to_owned()));
+    }
+
+    #[test]
+    fn quoted_prop_names_are_props_and_computed_ones_are_not() {
+        let source = "type TagProps = { 'aria-label': string; ['tone']?: string };\n\nexport const Tag = ({ 'data-id': id, ['x']: x }: TagProps) => <i>{id}{x}</i>;\n";
+
+        let found = components("src/tag.tsx", source);
+
+        assert_eq!(
+            found[0].props,
+            vec![
+                prop("aria-label", false, Some("string")),
+                prop("data-id", false, None)
+            ]
+        );
     }
 
     #[test]

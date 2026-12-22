@@ -581,12 +581,12 @@ fn read_style(source: &str, value: Option<&JSXAttributeValue<'_>>) -> StyleSourc
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return StyleSource::Dynamic;
         };
-        if property.computed || property.method {
+        if property.key.is_computed() {
             return StyleSource::Dynamic;
         }
         let key = match &property.key {
             PropertyKey::StaticIdentifier(identifier) => identifier.name.to_string(),
-            PropertyKey::StringLiteral(literal) => match literal.value.as_str() {
+            PropertyKey::StaticStringLiteral(literal) => match literal.value.as_str() {
                 Some(value) => value.to_owned(),
                 None => return StyleSource::Dynamic,
             },
