@@ -47,15 +47,15 @@
     "@guijam/overlay": "workspace:*",
     "@types/node": "22.20.7",
     "@types/ws": "8.18.2",
-    "svelte": "5.60.2",
+    "svelte": "5.61.0",
     "typescript": "7.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vue": "3.5.47"
   },
   "dependencies": {
-    "lucide": "1.88.0",
+    "lucide": "1.91.0",
     "magic-string": "1.4.5",
     "oxc-parser": "0.162.0",
-    "ws": "8.23.1"
+    "ws": "8.23.2"
   }
 }
