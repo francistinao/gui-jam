@@ -18,13 +18,13 @@ blake3 = "=1.8.9"
 dunce = "=1.0.5"
 clap = { version = "=4.6.10", features = ["derive"] }
 nix = { version = "=0.32.0", features = ["signal", "process"] }
-process-wrap = { version = "=11.0.0", default-features = false, features = ["tokio1", "job-object", "creation-flags", "kill-on-drop"] }
+process-wrap = { version = "=11.1.0", default-features = false, features = ["tokio1", "job-object", "creation-flags", "kill-on-drop"] }
 windows = { version = "=0.62.2", default-features = false, features = ["Win32_System_Threading"] }
-serde = { version = "=1.0.228", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 tempfile = "=3.27.0"
 thiserror = "=2.0.21"
-tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "process", "io-util", "time", "fs", "net", "sync", "signal"] }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "process", "io-util", "time", "fs", "net", "sync", "signal"] }
 tokio-util = "=0.7.20"
 toml = "=1.2.3"
 tracing = "=0.1.44"
@@ -39,8 +39,8 @@ async-trait = "=0.1.92"
 base64 = "=0.23.1"
 axum = { version = "=0.8.9", features = ["ws"] }
 getrandom = "=0.4.4"
-similar = "=3.2.1"
-ureq = "=3.5.2"
+similar = "=3.3.0"
+ureq = "=3.6.0"
 ring = "=0.17.14"
 whisper-rs = "=0.16.0"
 futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
